@@ -15,7 +15,7 @@ export async function createLive(canvas, { calm, dpr, ...room }, pause) {
   await pause();
   scene.environment = await loadStudio(studio).catch(() => createStudio(renderer)); // saved, or worked out here if that fails
   await pause();
-  const watch = await createWatchAsync({ texture: 512 }, pause);
+  const watch = await createWatchAsync({ texture: 1024 }, pause);
   const pivot = new THREE.Group(); pivot.add(watch.root); scene.add(pivot);
   const key = new THREE.DirectionalLight(0xffffff, 2.8);
   key.position.set(-2.5, 7, 7); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
@@ -25,7 +25,10 @@ export async function createLive(canvas, { calm, dpr, ...room }, pause) {
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 80);
 
   const SPAN = 5.9; // the watch and its strap stay inside a ball this wide, whichever way they are turned
-  let ratio = Math.min(dpr || 1, 1.5), far = 14;
+  // Two finenesses: as sharp as the screen can show whenever the watch is at rest, and while it is turned,
+  // pulled apart or scrolled past, whatever this machine can draw smoothly. It always comes back to sharp.
+  const full = Math.min(dpr || 1, 2);
+  let sharp = full, ratio = full, quick = full, far = 14;
   const fit = () => {
     const { w, h, top, bottom, left } = room;
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
@@ -36,7 +39,7 @@ export async function createLive(canvas, { calm, dpr, ...room }, pause) {
   };
   fit();
 
-  let yaw = -0.45, pitch = 0.22, vy = 0, vp = 0, held = false, aim = 0, apart = 0, clock = 0, on = false, asked = false, prev = 0, n = 0, slow = 0;
+  let yaw = -0.45, pitch = 0.22, vy = 0, vp = 0, held = false, aim = 0, apart = 0, clock = 0, on = false, asked = false, prev = 0, n = 0, slow = 0, seen = 0, still = 0, passing = 0, was = false;
   const cap = (v, m) => (calm ? 0 : Math.max(-m, Math.min(m, v)));
 
   const next = () => { if (!asked) { asked = true; requestAnimationFrame(tick); } }; // never two loops at once
@@ -47,6 +50,15 @@ export async function createLive(canvas, { calm, dpr, ...room }, pause) {
     const dt = Math.min(0.05, Math.max(0, now - prev) / 1000); prev = now;
     if (!held) { yaw += vy; pitch += vp; const f = Math.exp(-dt * 3.2); vy *= f; vp *= f; }
     pitch = Math.max(-1.1, Math.min(1.1, pitch));
+    const moving = held || Math.abs(vy) + Math.abs(vp) > 0.002 || Math.abs(aim - apart) > 0.003 || performance.now() < passing;
+    if (moving !== was) { was = moving; seen = slow = still = 0; }
+    if (!moving) still += dt;
+    if (++seen > 4) slow = slow ? slow * 0.85 + dt * 0.15 : dt; // the first few after a change do not count
+    if (moving) { if (seen > 16 && slow > 0.027 && quick > 1) { quick = Math.max(1, quick - 0.25); seen = slow = 0; } }
+    else if (seen > 30 && slow > 0.045 && sharp > 1) { sharp = Math.max(1, sharp - 0.25); seen = slow = 0; }
+    const want = moving ? Math.min(quick, sharp) : still > 0.2 ? sharp : ratio;
+    if (want !== ratio) { ratio = want; fit(); }
+    n++;
     apart += (aim - apart) * (1 - Math.exp(-dt * 7));
     if (!calm) clock += dt;
     pivot.rotation.set(pitch, yaw + apart * 1.35, 0);
@@ -55,18 +67,17 @@ export async function createLive(canvas, { calm, dpr, ...room }, pause) {
     camera.position.set(0, 0, far * (1 + apart * 0.25));
     renderer.shadowMap.needsUpdate = n % 2 === 0;
     renderer.render(scene, camera);
-    // drop resolution a step if this machine cannot keep up
-    if (++n > 20) { slow = slow * 0.95 + dt * 0.05; if (n % 60 === 0 && slow > 0.03 && ratio > 0.8) { ratio = Math.max(0.8, ratio - 0.2); fit(); } }
   }
 
   const act = {
     size: (m) => { if (m.w && m.h) { Object.assign(room, m); fit(); if (!on) renderer.render(scene, camera); } },
-    see: (m) => { if (m.on && !on) { on = true; prev = performance.now(); next(); } else if (!m.on) on = false; },
+    see: (m) => { if (m.on && !on) { on = true; sharp = full; seen = slow = 0; prev = performance.now(); next(); } else if (!m.on) on = false; },
     grab: () => { held = true; vy = vp = 0; },
     move: (m) => { vy = m.x * 0.0075; vp = m.y * 0.0055; yaw += vy; pitch += vp; },
     drop: () => { held = false; vy = cap(vy, 0.08); vp = cap(vp, 0.05); },
     turn: (m) => { vy += m.x; vp += m.y; },
     apart: (m) => { aim = m.v; },
+    pass: () => { passing = performance.now() + 250; }, // the page is being scrolled
     wear: (m) => { watch.wear(m.look); },
   };
 

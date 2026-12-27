@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 process.chdir(root);
 const [mode = 'test', arg, arg2] = process.argv.slice(2);
-const SETS = { wide: { w: 1600, h: 900, count: 300, n: 24, q: 0.8 }, tall: { w: 720, h: 1280, count: 200, n: 24, q: 0.8 } };
+const SETS = { wide: { w: 1920, h: 1080, count: 300, n: 32, q: 0.78 }, mid: { w: 1200, h: 1500, count: 240, n: 32, q: 0.76 }, tall: { w: 1080, h: 1920, count: 240, n: 32, q: 0.74 } };
 
 if (mode === 'publish') {
   for (const [set, { w, h, count }] of Object.entries(SETS)) {
@@ -55,10 +55,10 @@ try {
 
   if (mode === 'test') {
     await mkdir('.preview', { recursive: true });
-    const tall = arg2 === 'tall';
+    const set = SETS[arg2] ? arg2 : 'wide', k = 2;
     for (const t of (arg || '0,0.13,0.27,0.39,0.52,0.62,0.72,0.82,1').split(',')) {
-      const b = await page.evaluate((t, w, h) => window.renderFilm(t, w, h, 8, 0.85), +t, tall ? 360 : 800, tall ? 640 : 450);
-      await save(`.preview/${tall ? 'tall' : 'wide'}-${t}.webp`, b);
+      const b = await page.evaluate((t, w, h) => window.renderFilm(t, w, h, 8, 0.85), +t, SETS[set].w / k, SETS[set].h / k);
+      await save(`.preview/${set}-${t}.webp`, b);
     }
     console.log('test frames', secs());
   } else if (mode === 'stills') {
@@ -70,6 +70,10 @@ try {
       console.log(name, Math.round(await save(`${dir}/${name}.webp`, b) / 1024) + 'KB', secs());
     }
     if (!only || only.includes('stack')) console.log('POINTS', JSON.stringify(await page.evaluate(() => window.layerPoints('stack'))));
+  } else if (mode === 'frame') {
+    // the watch's place in the picture at the times that matter: as filmed, or (plain) before FRAME is applied
+    for (const [set, { w, h }] of Object.entries(SETS)) for (const t of (arg2 || '0,0.13,0.3,0.4,0.93,1').split(',')) console.log(set, t, JSON.stringify(await page.evaluate((...a) => window.boxOf(...a), +t, w / 4, h / 4, arg === 'plain')));
+    console.log('parts', (await page.evaluate('window.partNames')).join(' '), secs());
   } else if (mode === 'env') {
     for (const size of (arg || '256').split(',')) {
       const e = await page.evaluate((s) => window.bakeStudio(s), +size);

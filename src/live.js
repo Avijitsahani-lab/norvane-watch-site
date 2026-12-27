@@ -62,6 +62,8 @@ export async function mountLive(box, slider, calm, room = sectionRoom(box, slide
   slider.addEventListener('input', pull); pull();
   const sizes = new ResizeObserver(() => send({ do: 'size', ...room() }));
   sizes.observe(box); if (room.watch) sizes.observe(room.watch);
-  new IntersectionObserver(([e]) => send({ do: 'see', on: e.isIntersecting })).observe(box);
+  let seen = false;
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; send({ do: 'see', on: seen }); }).observe(box);
+  addEventListener('scroll', () => { if (seen) send({ do: 'pass' }); }, { passive: true });
   return { wear: (look) => send({ do: 'wear', look }) };
 }

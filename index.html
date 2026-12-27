@@ -22,13 +22,33 @@
     <a href="#spec">Specification</a>
   </nav>
   <a class="btn" href="#visit">Arrange a viewing</a>
+  <button type="button" class="burger" id="burger" aria-label="Open menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><i></i><i></i></button>
 </header>
+
+<dialog id="menu" aria-label="Menu">
+  <div class="veil"></div>
+  <div class="panel">
+    <div class="panelhead">
+      <a class="mark" href="#top">Norvane</a>
+      <button type="button" class="burger" id="shut" aria-label="Close menu"><i></i><i></i></button>
+    </div>
+    <nav aria-label="Sections">
+      <a href="#craft">Craft</a>
+      <a href="#hold">In your hands</a>
+      <a href="#layers">Layers</a>
+      <a href="#dials">Dials</a>
+      <a href="#spec">Specification</a>
+    </nav>
+    <a class="btn" href="#visit">Arrange a viewing</a>
+  </div>
+</dialog>
 
 <main id="top">
   <section id="film" aria-label="Film: the watch comes apart and goes back together as you scroll">
     <div class="stage">
       <picture>
-        <source media="(max-aspect-ratio: 1/1)" srcset="/film/tall/0000.webp">
+        <source media="(max-aspect-ratio: 5/8)" srcset="/film/tall/0000.webp">
+        <source media="(max-aspect-ratio: 1/1)" srcset="/film/mid/0000.webp">
         <img id="poster" src="/film/wide/0000.webp" alt="The Norvane One: a steel watch with a midnight blue dial and an open window at six o'clock" fetchpriority="high">
       </picture>
       <canvas id="frames" aria-hidden="true"></canvas>

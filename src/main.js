@@ -24,10 +24,50 @@ document.addEventListener('click', (e) => {
   const el = document.querySelector(a.getAttribute('href'));
   if (!el) return;
   e.preventDefault();
+  closeMenu(() => { if (el.id !== 'top') { el.tabIndex = -1; el.focus({ preventScroll: true }); } });
   go(el.id === 'top' ? 0 : el, { duration: 1.6 });
   history.replaceState(null, '', a.hash);
-  if (el.id !== 'top') { el.tabIndex = -1; el.focus({ preventScroll: true }); }
 });
+
+/* the menu that slides in on phones and tablets */
+const menu = $('menu'), burger = $('burger'), panel = menu.querySelector('.panel');
+function openMenu() {
+  if (menu.open) return;
+  menu.showModal(); // keeps the keyboard and screen readers inside until it closes
+  burger.setAttribute('aria-expanded', true);
+  lenis?.stop();
+  menu.offsetWidth; // start from the closed position, so it slides
+  menu.classList.add('in');
+  $('shut').focus({ preventScroll: true });
+}
+function closeMenu(then) {
+  if (!menu.classList.contains('in')) return menu.open ? undefined : then?.();
+  menu.classList.remove('in');
+  lenis?.start();
+  setTimeout(() => { menu.close(); then?.(); }, calm ? 0 : 480); // as long as the slide in style.css
+}
+burger.onclick = openMenu;
+$('shut').onclick = () => closeMenu();
+menu.querySelector('.veil').onclick = () => closeMenu();
+menu.addEventListener('cancel', (e) => { e.preventDefault(); closeMenu(); });
+menu.addEventListener('close', () => { menu.classList.remove('in'); lenis?.start(); burger.setAttribute('aria-expanded', false); });
+matchMedia('(min-width: 961px)').addEventListener('change', (e) => { if (e.matches) closeMenu(); });
+{ // the page behind stays where it is; only the menu itself may scroll, when it is taller than the screen
+  const still = (e) => { if (e.cancelable && (!e.target.closest('.panel') || panel.scrollHeight <= panel.clientHeight)) e.preventDefault(); };
+  menu.addEventListener('wheel', still, { passive: false }); menu.addEventListener('touchmove', still, { passive: false });
+  menu.addEventListener('keydown', (e) => {
+    const list = [...panel.querySelectorAll('nav a')], step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) list[(list.indexOf(document.activeElement) + step + list.length) % list.length].focus();
+    if (step || /^(Page|Home|End)/.test(e.key)) e.preventDefault();
+  });
+  // a swipe to the right puts it away
+  let from = null;
+  menu.addEventListener('touchstart', (e) => { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  menu.addEventListener('touchmove', (e) => {
+    const x = from ? e.touches[0].clientX - from.clientX : 0;
+    if (x > 56 && x > 2 * Math.abs(e.touches[0].clientY - from.clientY)) { from = null; closeMenu(); }
+  }, { passive: true });
+}
 
 /* the layer list: whichever part is passing the reading line is pointed out on the picture */
 const layers = $('layers'), pin = $('pin');
@@ -66,7 +106,7 @@ function frame() {
   nav.classList.toggle('quiet', scrollY > 40 && scrollY < span);
   nav.classList.toggle('solid', scrollY > section.offsetHeight - 72);
   followLayers();
-  let tone = p < 0.46 ? 'dark' : 'light';
+  let tone = p < 0.475 ? 'dark' : 'light'; // where the backdrop turns from pale to dark
   for (const s of toned) { const r = s.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) tone = s.dataset.tone; }
   if (nav.dataset.tone !== tone) { nav.dataset.tone = tone; theme.content = tone === 'dark' ? '#ecebe8' : '#050c1c'; }
 }

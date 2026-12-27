@@ -16,7 +16,7 @@ document.body.append(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.environment = createStudio(renderer);
-const watch = createWatch({ texture: 1024 });
+const watch = createWatch({ texture: 2048 });
 scene.add(watch.root);
 
 const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -39,7 +39,14 @@ const key = light(2.4, 2048), dome = light(0.6, 1024);
 const camera = new THREE.PerspectiveCamera(30, 1, 0.02, 80);
 const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const quad = (mat) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)); return s; };
-const addMat = new THREE.MeshBasicMaterial({ blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, transparent: true, depthTest: false, toneMapped: false });
+// No pass may be more than a few times brighter than white. Without that limit one very bright reflection
+// outweighs all the other passes at an edge, which shows as stair-steps along polished metal.
+const addMat = new THREE.ShaderMaterial({
+  blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, transparent: true, depthTest: false,
+  uniforms: { map: { value: null }, share: { value: 1 } },
+  vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+  fragmentShader: 'uniform sampler2D map; uniform float share; varying vec2 v; void main(){ vec3 c = texture2D(map, v).rgb; c *= min(1., 3.5 / max(max(c.r, c.g), max(c.b, 1e-4))); gl_FragColor = vec4(c, share); }',
+});
 const outMat = new THREE.MeshBasicMaterial({ depthTest: false });
 const addScene = quad(addMat), outScene = quad(outMat);
 let rt, acc, W = 0, H = 0;
@@ -53,7 +60,7 @@ function size(w, h) {
   renderer.setPixelRatio(1); renderer.setSize(w, h);
   rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType });
   acc = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
-  addMat.map = rt.texture; outMat.map = acc.texture;
+  addMat.uniforms.map.value = rt.texture; outMat.map = acc.texture;
 }
 
 function render(shot, w, h, N) {
@@ -72,6 +79,8 @@ function render(shot, w, h, N) {
   camera.fov = asp < 1 && !shot.fixedFov
     ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(shot.fov / 2)) * Math.min(2.8, (shot.tall ?? 1.15) / asp)))
     : shot.fov;
+  const [zoom, panX, panY] = shot.frame ?? [1, 0, 0]; // size in the picture, then how far right and down it sits
+  camera.zoom = zoom;
   const dist = pos.distanceTo(target), focus = shot.focus ?? dist;
   camera.position.copy(pos); camera.lookAt(target); camera.updateMatrixWorld();
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
@@ -85,7 +94,7 @@ function render(shot, w, h, N) {
     l.shadow.camera.updateProjectionMatrix(); l.target.position.copy(centre);
   }
   renderer.setRenderTarget(acc); renderer.setClearColor(0, 0); renderer.clear();
-  addMat.opacity = 1 / N;
+  addMat.uniforms.share.value = 1 / N;
   for (let i = 0; i < N; i++) {
     const r1 = halton(i + 1, 2), r2 = halton(i + 1, 3), r3 = halton(i + 1, 5), r4 = halton(i + 1, 7);
     key.position.set(-3.5 + r3 * 3.4, 6 + r4 * 2.4, 6.5 + r3 * 1.5).add(centre);
@@ -95,7 +104,7 @@ function render(shot, w, h, N) {
     camera.position.copy(pos).addScaledVector(right, Math.cos(la) * lr).addScaledVector(up, Math.sin(la) * lr);
     camera.lookAt(focal);
     // keep the framing of the original aim, not the focal point's
-    camera.setViewOffset(w, h, r3 - 0.5, r4 - 0.5, w, h);
+    camera.setViewOffset(w, h, r3 - 0.5 - panX * w, r4 - 0.5 - panY * h, w, h);
     camera.updateProjectionMatrix();
     renderer.setRenderTarget(rt); renderer.render(scene, camera);
     renderer.autoClear = false; renderer.setRenderTarget(acc); renderer.render(addScene, quadCam); renderer.autoClear = true;
@@ -109,7 +118,20 @@ const grab = (q) => new Promise((ok) => renderer.domElement.toBlob(async (b) => 
   ok(btoa(s));
 }, 'image/webp', q));
 
-window.renderFilm = async (t, w, h, n, q) => { render(film(t, w < h), w, h, n); return grab(q); };
+const setOf = (w, h) => (w > h ? 'wide' : w / h > 0.6 ? 'mid' : 'tall');
+window.renderFilm = async (t, w, h, n, q) => { render(film(t, setOf(w, h)), w, h, n); return grab(q); };
+// where the watch without its strap sits in a frame, in % of the picture: [left, top, right, bottom]
+window.boxOf = (t, w, h, plain) => {
+  const s = film(t, setOf(w, h)); if (plain) s.frame = [1, 0, 0];
+  render(s, w, h, 1); const [, px, py] = s.frame ?? [1, 0, 0]; camera.clearViewOffset(); camera.position.set(...s.pos); camera.lookAt(...s.target); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+  const b = [1e9, 1e9, -1e9, -1e9], v = new THREE.Vector3(); watch.root.updateMatrixWorld(true);
+  for (const [name, part] of Object.entries(watch.parts)) if (!name.startsWith('strap')) part.traverse((o) => {
+    const p = o.geometry?.attributes?.position; if (!p || !o.visible) return;
+    for (let i = 0; i < p.count; i += Math.max(1, Math.floor(p.count / 1500))) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).project(camera); const X = (v.x + 1) * 50 + px * 100, Y = (1 - v.y) * 50 + py * 100; b[0] = Math.min(b[0], X); b[1] = Math.min(b[1], Y); b[2] = Math.max(b[2], X); b[3] = Math.max(b[3], Y); }
+  });
+  return b.map((n) => +n.toFixed(1));
+};
+window.partNames = Object.keys(watch.parts);
 window.renderStill = async (name, n, q) => { const s = stills[name]; render(s, s.size[0], s.size[1], n); return grab(q); };
 window.stillNames = Object.keys(stills);
 // the studio reflections as a file for the page: see loadStudio in src/watch.js
