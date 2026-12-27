@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Norvane One</title>
+<meta name="description" content="The Norvane One, a hand-wound mechanical watch you can take apart by scrolling.">
+<meta name="theme-color" content="#ecebe8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%2312203a'/><path d='M16 5v11l6 4' fill='none' stroke='%23f5f5f3' stroke-width='2.4'/><circle cx='16' cy='16' r='2.4' fill='%23d0a07c'/></svg>">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<a class="skip" href="#belief">Skip the film</a>
+
+<header id="nav" data-tone="dark">
+  <a class="mark" href="#top">Norvane</a>
+  <nav aria-label="Main">
+    <a href="#craft">Craft</a>
+    <a href="#hold">In your hands</a>
+    <a href="#layers">Layers</a>
+    <a href="#dials">Dials</a>
+    <a href="#spec">Specification</a>
+  </nav>
+  <a class="btn" href="#visit">Arrange a viewing</a>
+</header>
+
+<main id="top">
+  <section id="film" aria-label="Film: the watch comes apart and goes back together as you scroll">
+    <div class="stage">
+      <picture>
+        <source media="(max-aspect-ratio: 1/1)" srcset="/film/tall/0000.webp">
+        <img id="poster" src="/film/wide/0000.webp" alt="The Norvane One: a steel watch with a midnight blue dial and an open window at six o'clock" fetchpriority="high">
+      </picture>
+      <canvas id="frames" aria-hidden="true"></canvas>
+
+      <div class="cap ink left" data-in="-1" data-out="0.115">
+        <h1>Time, taken apart</h1>
+        <p>The Norvane One. Scroll, or grab the picture and pull.</p>
+      </div>
+      <div class="cap ink low" data-in="0.25" data-out="0.40">
+        <h2>Nineteen layers on one axis</h2>
+        <p>From sapphire to case back, each part sits on the same centre line.</p>
+      </div>
+      <div class="cap left" data-in="0.52" data-out="0.70">
+        <h2>Bridge by bridge</h2>
+        <p>Steel bridges carry the load. Wheels turn beneath them.</p>
+      </div>
+      <div class="cap left" data-in="0.80" data-out="0.90">
+        <h2>Watch it breathe</h2>
+        <p>The balance swings behind an open window at six o'clock.</p>
+      </div>
+      <div class="cap left" data-in="0.945" data-out="2">
+        <h2>Whole again</h2>
+        <p>Every part back in its place.</p>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="played"></i></div>
+    </div>
+  </section>
+
+  <section id="belief" class="band night" data-tone="light">
+    <p class="huge" id="statement">Most watches hide the work. We cut a window in the dial and left it open.</p>
+  </section>
+
+  <section id="craft" class="band paper" data-tone="dark">
+    <article class="story">
+      <figure><img loading="lazy" src="/stills/heart.webp" width="1200" height="1500" alt="Close view of the balance wheel and blue hairspring through the round opening in the dial"></figure>
+      <div>
+        <h2>The window</h2>
+        <p>A polished steel ring frames the balance wheel. The blue spring at its centre tightens and opens with every swing, and that motion is what keeps the time.</p>
+      </div>
+    </article>
+    <article class="story flip">
+      <figure><img loading="lazy" src="/stills/train.webp" width="1600" height="1067" alt="Brass and rose gold wheels beneath polished steel bridges"></figure>
+      <div>
+        <h2>The train</h2>
+        <p>Brass and rose gold wheels pass the power along, each faster than the one before. Rubies hold the axles, and blue screws hold the bridges.</p>
+      </div>
+    </article>
+    <article class="story wide">
+      <figure><img loading="lazy" src="/stills/back.webp" width="1600" height="1067" alt="The engraved steel case back with a sapphire window onto the movement"></figure>
+      <div>
+        <h2>The other side</h2>
+        <p>Turn it over and there is a second sapphire window. Six screws hold the engraved ring that surrounds it.</p>
+      </div>
+    </article>
+  </section>
+
+  <section id="hold" data-tone="dark">
+    <div class="holdtext">
+      <h2>In your hands</h2>
+      <p id="holdhelp">Drag to turn it. Use the slider to take it apart.</p>
+      <fieldset class="looks">
+        <legend>Dial</legend>
+        <label><input type="radio" name="look" value="midnight" checked><i style="--dot:#12234a"></i>Midnight</label>
+        <label><input type="radio" name="look" value="silver"><i style="--dot:#d9d8d3"></i>Silver</label>
+        <label><input type="radio" name="look" value="graphite"><i style="--dot:#2a2a2b"></i>Graphite</label>
+      </fieldset>
+    </div>
+    <div id="live" tabindex="0" role="application" aria-label="3D watch. Use the arrow keys to turn it." aria-describedby="holdhelp"><p id="livemsg">Loading the 3D watch</p></div>
+    <label class="slide" for="apart"><span>Together</span><input id="apart" type="range" min="0" max="100" value="0" aria-label="Take the watch apart"><span>Apart</span></label>
+  </section>
+
+  <section id="layers" class="night" data-tone="light">
+    <div class="shaft">
+      <figure>
+        <img loading="lazy" src="/stills/stack.webp" width="1000" height="1700" alt="Every layer of the watch lifted apart along one axis, from the crystal at the top to the case back at the bottom">
+        <b id="pin" aria-hidden="true"></b>
+      </figure>
+    </div>
+    <div class="parts">
+      <h2>Layer by layer</h2>
+      <p>Nineteen in all, from the front of the watch to the back.</p>
+      <ol id="parts">
+        <li data-at="24.1,5.5"><h3>Crystal</h3><p>Domed sapphire, polished on both faces.</p></li>
+        <li data-at="24.3,11.1"><h3>Crystal seal</h3><p>A thin black ring that keeps dust and water out.</p></li>
+        <li data-at="20.7,17.2"><h3>Bezel</h3><p>Polished steel with a fine coin edge.</p></li>
+        <li data-at="24.7,23.5"><h3>Minute ring</h3><p>A sloped ring that carries the sixty minute marks.</p></li>
+        <li data-at="45.6,27.7"><h3>Three hands</h3><p>Hour, minute and seconds. They count as three layers.</p></li>
+        <li data-at="25.6,36.8"><h3>Dial</h3><p>Sunray engraving under midnight blue, cut open at six.</p></li>
+        <li data-at="31.4,47.4"><h3>Balance cock</h3><p>One arm of its own to hold the balance and its regulator.</p></li>
+        <li data-at="42.6,43.6"><h3>Bridges</h3><p>Six striped steel arms, each with a screw and a ruby.</p></li>
+        <li data-at="38.2,54.3"><h3>Balance</h3><p>The wheel and blue spring that set the pace.</p></li>
+        <li data-at="33,54.2"><h3>Wheel train</h3><p>Six wheels, and the fork that lets them step forward.</p></li>
+        <li data-at="41.7,54.4"><h3>Mainspring barrel</h3><p>Three days of energy, wound by the crown.</p></li>
+        <li data-at="27,64.7"><h3>Main plate</h3><p>The floor everything stands on, finished in small circles.</p></li>
+        <li data-at="26.4,69.3"><h3>Movement ring</h3><p>A brass band that seats the movement in the case.</p></li>
+        <li data-at="22,73.1"><h3>Case</h3><p>Brushed steel with polished lugs, and the crown on its stem.</p></li>
+        <li data-at="28.6,80.3"><h3>Case back seal</h3><p>The second barrier against water.</p></li>
+        <li data-at="25.7,84.9"><h3>Case back</h3><p>An engraved ring held by six screws.</p></li>
+        <li data-at="36.5,89.7"><h3>Back window</h3><p>Sapphire again, so both sides are worth a look.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="details" class="paper" data-tone="dark">
+    <div class="band head">
+      <h2>Details</h2>
+      <div class="arrows">
+        <button type="button" id="prev" aria-label="Previous picture"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" id="next" aria-label="Next picture"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <ul id="reel" tabindex="0" aria-label="Detail pictures">
+      <li><img loading="lazy" draggable="false" src="/stills/crown.webp" width="1600" height="1067" alt="The fluted crown and coin-edged bezel seen from the side"><p>Fluted crown with a rose gold ring</p></li>
+      <li><img loading="lazy" draggable="false" src="/stills/dial.webp" width="1200" height="1500" alt="The midnight blue dial with steel hour markers and the Norvane name"><p>Steel markers, pearl minute dots</p></li>
+      <li><img loading="lazy" draggable="false" src="/stills/profile.webp" width="1600" height="1067" alt="The whole watch with its closed navy strap"><p>Navy leather, pale stitching</p></li>
+      <li><img loading="lazy" draggable="false" src="/stills/bridges.webp" width="1200" height="1500" alt="Steel bridges with ruby bearings over brass wheels"><p>Ruby bearings in brass settings</p></li>
+    </ul>
+  </section>
+
+  <section id="beat" class="navy" data-tone="light">
+    <figure><img loading="lazy" src="/stills/barrel.webp" width="1200" height="1500" alt="The mainspring barrel and winding wheel beneath a steel bridge"></figure>
+    <div>
+      <h2>How it keeps time</h2>
+      <ol>
+        <li><h3>You wind it</h3><p>Turning the crown tightens a long spring inside the barrel. A small click stops it from running back.</p></li>
+        <li><h3>The spring lets go slowly</h3><p>As it uncoils it turns the barrel, and the barrel drives the wheels.</p></li>
+        <li><h3>The wheels pass it on</h3><p>Each one turns faster than the last, until the final wheel is ready to move many times a second.</p></li>
+        <li><h3>The balance counts</h3><p>It swings back and forth and lets that wheel move one tooth at a time. Six beats make a second.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="dials" class="band paper" data-tone="dark">
+    <div class="intro">
+      <h2>Three dials</h2>
+      <p>The same steel case and the same movement, in three moods.</p>
+    </div>
+    <ul>
+      <li><img loading="lazy" src="/stills/midnight.webp" width="1200" height="1500" alt="Norvane One with a midnight blue dial and navy strap"><h3>Midnight</h3><p>Deep blue with a navy strap.</p><a href="#hold" data-look="midnight">See it in 3D</a></li>
+      <li><img loading="lazy" src="/stills/silver.webp" width="1200" height="1500" alt="Norvane One with a silver dial and tan strap"><h3>Silver</h3><p>Soft white silver with a tan strap.</p><a href="#hold" data-look="silver">See it in 3D</a></li>
+      <li><img loading="lazy" src="/stills/graphite.webp" width="1200" height="1500" alt="Norvane One with a graphite dial and black strap"><h3>Graphite</h3><p>Near black with a black strap.</p><a href="#hold" data-look="graphite">See it in 3D</a></li>
+    </ul>
+  </section>
+
+  <section id="spec" class="band stone" data-tone="dark">
+    <div class="figures">
+      <p><b>40 mm</b>across the case</p>
+      <p><b>72 h</b>on a full wind</p>
+      <p><b>19</b>layers on one axis</p>
+    </div>
+    <dl>
+      <div><dt>Case</dt><dd>Steel, brushed and polished, 9.6 mm thick</dd></div>
+      <div><dt>Dial</dt><dd>Midnight, silver or graphite over sunray engraving, open at six</dd></div>
+      <div><dt>Crystal</dt><dd>Sapphire, front and back</dd></div>
+      <div><dt>Movement</dt><dd>Hand-wound, six beats a second</dd></div>
+      <div><dt>Jewels</dt><dd>Seventeen rubies, set in brass</dd></div>
+      <div><dt>Hands</dt><dd>Faceted steel, with a rose gold seconds hand</dd></div>
+      <div><dt>Strap</dt><dd>Leather with pale stitching and a steel buckle</dd></div>
+    </dl>
+  </section>
+
+  <section id="care" class="band paper" data-tone="dark">
+    <h2>Living with it</h2>
+    <div>
+      <details open><summary>How often does it need winding?</summary><p>A full wind lasts 72 hours. Wind it at the same time each morning and it will not run down. Turn the crown until it stops, then leave it there.</p></details>
+      <details><summary>Can it get wet?</summary><p>The crystal, crown and case back are sealed against rain and hand washing. Take it off before you swim or shower.</p></details>
+      <details><summary>Can I change the strap?</summary><p>Yes. Two spring bars hold the strap between the lugs, so it can be changed at home with a simple tool.</p></details>
+      <details><summary>Does it need servicing?</summary><p>Like any mechanical watch, it should be taken apart, cleaned and oiled every few years. Between services, keep it away from strong magnets.</p></details>
+    </div>
+  </section>
+
+  <section id="visit" class="band navy" data-tone="light">
+    <div>
+      <h2>See one in person</h2>
+      <p>Leave your name and email and we will suggest a time.</p>
+    </div>
+    <form id="form" novalidate>
+      <label for="name">Name</label>
+      <input id="name" name="name" autocomplete="name" required>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <button type="submit">Request a viewing</button>
+      <p id="status" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<footer class="night band">
+  <p class="mark">Norvane</p>
+  <ul>
+    <li><a href="#craft">Craft</a></li><li><a href="#hold">In your hands</a></li><li><a href="#layers">Layers</a></li><li><a href="#dials">Dials</a></li><li><a href="#spec">Specification</a></li><li><a href="#care">Living with it</a></li><li><a href="#top">Watch the film again</a></li>
+  </ul>
+  <p class="fine">Norvane is a fictional brand made for this demonstration. The watch and its figures are invented.</p>
+</footer>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

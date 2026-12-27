@@ -1,0 +1,9 @@
+{
+  "name": "watch-film-tools",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}
