@@ -4,27 +4,33 @@
 //   node tools/film.mjs stills [test] [name,name]      the photographs into public/stills/
 //   node tools/film.mjs wide | tall [k/n]              the film into .render/<name>/ (resumes if stopped;
 //                                                      k/n renders every nth frame, to share work between runs)
+//   node tools/film.mjs pace                      decides when each picture is taken, into tools/pace.json: many where the
+//                                                      watch moves a lot, few where it hardly does. Run it after changing shots.js
+//                                                      (pace tall keep: pictures already made for the same moment are kept)
 //   node tools/film.mjs env [256]                      the studio reflections into src/studio.bin
 //   node tools/film.mjs publish                        moves finished sets into public/film/
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'vite';
-import { mkdir, writeFile, readdir, rm, rename, stat } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, readdir, rm, rename, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 process.chdir(root);
 const [mode = 'test', arg, arg2] = process.argv.slice(2);
-const SETS = { wide: { w: 1920, h: 1080, count: 300, n: 32, q: 0.78 }, mid: { w: 1200, h: 1500, count: 240, n: 32, q: 0.76 }, tall: { w: 1080, h: 1920, count: 240, n: 32, q: 0.74 } };
+// step: how far (in pixels) things may move from one picture to the next
+const SETS = { wide: { w: 1920, h: 1080, step: 20, n: 32, q: 0.76 }, mid: { w: 1200, h: 1500, step: 18, n: 32, q: 0.72 }, tall: { w: 1080, h: 1920, step: 18, n: 32, q: 0.7 } };
+const PACE = existsSync('tools/pace.json') ? JSON.parse(await readFile('tools/pace.json', 'utf8')) : {};
 
 if (mode === 'publish') {
-  for (const [set, { w, h, count }] of Object.entries(SETS)) {
+  for (const [set, { w, h }] of Object.entries(SETS)) {
+    const at = PACE[set], count = at.length;
     const from = `.render/${set}`, files = existsSync(from) ? (await readdir(from)).filter((f) => f.endsWith('.webp')) : [];
     if (files.length !== count) { console.log(`${set}: ${files.length}/${count} frames, not published`); continue; }
     let bytes = 0; for (const f of files) bytes += (await stat(`${from}/${f}`)).size;
     await rm(`public/film/${set}`, { recursive: true, force: true });
     await rename(from, `public/film/${set}`);
-    await writeFile(`public/film/${set}.json`, JSON.stringify({ count, w, h }));
+    await writeFile(`public/film/${set}.json`, JSON.stringify({ count, w, h, at }));
     console.log(`${set}: published ${count} frames, ${(bytes / 1048576).toFixed(1)} MB`);
   }
   process.exit(0);
@@ -50,7 +56,7 @@ try {
   page.on('console', (m) => m.type() === 'error' && !/404/.test(m.text()) && console.log(m.type(), m.text().slice(0, 400)));
   await page.goto(`${server.resolvedUrls.local[0]}tools/render.html`);
   await page.waitForFunction('window.ready', { timeout: 60000 });
-  const save = async (file, b64) => { const b = Buffer.from(b64, 'base64'); await writeFile(file, b); return b.length; };
+  const save = async (file, b64) => { const b = Buffer.from(b64, 'base64'); if (b.length < 6000 && file.endsWith('.webp')) throw new Error(file + ' came out blank: the graphics chip gave up. Run the same command again to go on from here.'); await writeFile(file, b); return b.length; };
   const t0 = Date.now(), secs = () => ((Date.now() - t0) / 1000).toFixed(1) + 's';
 
   if (mode === 'test') {
@@ -74,6 +80,30 @@ try {
     // the watch's place in the picture at the times that matter: as filmed, or (plain) before FRAME is applied
     for (const [set, { w, h }] of Object.entries(SETS)) for (const t of (arg2 || '0,0.13,0.3,0.4,0.93,1').split(',')) console.log(set, t, JSON.stringify(await page.evaluate((...a) => window.boxOf(...a), +t, w / 4, h / 4, arg === 'plain')));
     console.log('parts', (await page.evaluate('window.partNames')).join(' '), secs());
+  } else if (mode === 'pace') {
+    for (const set of (arg || 'tall,mid,wide').split(',')) {
+      const n = 480, { w, h } = SETS[set], d = await page.evaluate((...a) => window.paceOf(...a), n, w, h), sum = (k) => d.reduce((a, q) => a + q[k], 0);
+      // pictures per step: never fewer than 160 for the whole film, and more wherever something would move too far
+      const need = d.map((q) => Math.max(160 / n, q[1] / SETS[set].step)), even = need.map((_, i) => { const s = need.slice(Math.max(0, i - 6), i + 7); return s.reduce((a, q) => a + q, 0) / s.length; });
+      const total = even.reduce((a, q) => a + q, 0), count = Math.round(total) + 1, at = [0]; let done = 0;
+      even.forEach((q, i) => { while (at.length < count - 1 && done + q >= (at.length * total) / (count - 1)) at.push(+((i + ((at.length * total) / (count - 1) - done) / q) / n).toFixed(5)); done += q; }); at.push(1);
+      // the strap is only a small part of the watch but flies far: extra pictures between the others while it does
+      for (let i = at.length - 1; i > 0; i--) {
+        const a = at[i - 1], b = at[i], far = d.slice(Math.floor(a * n), Math.ceil(b * n)).reduce((s, q) => s + q[2], 0) * ((b - a) * n) / (Math.ceil(b * n) - Math.floor(a * n)), more = Math.min(3, Math.ceil(far / (SETS[set].step * 1.3)) - 1);
+        if (more > 0) at.splice(i, 0, ...Array.from({ length: more }, (_, k) => +(a + ((b - a) * (k + 1)) / (more + 1)).toFixed(5)));
+      }
+      // pictures already made for a time that is still wanted are kept, under their new number
+      const before = PACE[set] || [], from = [`.render/${set}`, `public/film/${set}`].find((q) => existsSync(q)), num = (i) => `${String(i).padStart(4, '0')}.webp`;
+      if (arg2 === 'keep' && from) {
+        await mkdir('.render', { recursive: true }); await rename(from, `.render/${set}-old`); await mkdir(`.render/${set}`);
+        let kept = 0; for (const [i, t] of at.entries()) { const k = before.indexOf(t); if (k >= 0 && existsSync(`.render/${set}-old/${num(k)}`)) { await rename(`.render/${set}-old/${num(k)}`, `.render/${set}/${num(i)}`); kept++; } }
+        const left = (await readdir(`.render/${set}-old`)).length; if (!left) await rm(`.render/${set}-old`, { recursive: true });
+        console.log(set, 'kept', kept, 'of', before.length, 'left over', left, '- to make', at.length - kept);
+      }
+      PACE[set] = at; await writeFile('tools/pace.json', JSON.stringify(PACE));
+      console.log(set, at.length, 'pictures; pixels travelled: typical', Math.round(sum(0)), 'near the top', Math.round(sum(1)), secs());
+      console.log(Array.from({ length: 40 }, (_, i) => `${(i / 40).toFixed(3)}:${Math.round(d.slice(i * 12, i * 12 + 12).reduce((a, q) => a + q[0], 0))}/${Math.round(d.slice(i * 12, i * 12 + 12).reduce((a, q) => a + q[1], 0))}`).join('  '));
+    }
   } else if (mode === 'env') {
     for (const size of (arg || '256').split(',')) {
       const e = await page.evaluate((s) => window.bakeStudio(s), +size);
@@ -81,13 +111,13 @@ try {
       console.log('  difference from the calculated one', JSON.stringify(await page.evaluate((u) => window.compareStudio(u, ['midnight', 'silver', 'back']), `/src/studio.bin?${size}`)), secs());
     }
   } else {
-    const { w, h, count, n, q } = SETS[mode], dir = `.render/${mode}`, [k, of] = (arg || '0/1').split('/').map(Number);
+    const { w, h, n, q } = SETS[mode], at = PACE[mode], count = at.length, dir = `.render/${mode}`, [k, of] = (arg || '0/1').split('/').map(Number);
     await mkdir(dir, { recursive: true });
     let made = 0;
     for (let i = k; i < count; i += of) {
       const file = `${dir}/${String(i).padStart(4, '0')}.webp`;
       if (existsSync(file)) continue;
-      await save(file, await page.evaluate((...a) => window.renderFilm(...a), i / (count - 1), w, h, n, q));
+      await save(file, await page.evaluate((...a) => window.renderFilm(...a), at[i], w, h, n, q));
       if (++made % 25 === 0) console.log(`${mode} ${made} made, at frame ${i + 1}/${count}`, secs());
     }
     console.log('DONE', mode, arg || '', made, 'frames', secs());

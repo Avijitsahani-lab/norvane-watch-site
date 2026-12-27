@@ -86,28 +86,35 @@ function followLayers() {
 
 /* film */
 const section = $('film'), stage = section.querySelector('.stage'), nav = $('nav'), played = $('played');
-const film = createFilm($('frames'));
-const caps = [...document.querySelectorAll('.cap')].map((el) => ({ el, a: +el.dataset.in, b: +el.dataset.out }));
+const film = createFilm($('frames'), calm);
+const caps = [...document.querySelectorAll('.cap')].map((el) => ({ el, a: +el.dataset.in, b: +el.dataset.out, o: -1 }));
 const toned = [...document.querySelectorAll('[data-tone]:not(#nav)')];
 const theme = document.querySelector('meta[name=theme-color]');
 
+let lastP = -1, lastScrim = '';
 function frame() {
-  const span = section.offsetHeight - stage.offsetHeight;
-  const p = Math.min(1, Math.max(0, scrollY / span));
-  if (scrollY < section.offsetHeight) film.draw(p);
-  played.style.transform = `scaleX(${p})`;
-  stage.style.setProperty('--scrim', Math.max(0, Math.min(1, (p - 0.45) / 0.07)).toFixed(3));
-  for (const { el, a, b } of caps) {
-    const o = Math.max(0, Math.min(1, (p - a) / 0.03, (b - p) / 0.03));
-    el.style.opacity = o;
-    el.style.visibility = o > 0 ? 'visible' : 'hidden';
-    if (!calm) el.style.transform = `translateY(${p < (a + b) / 2 ? (1 - o) * 36 : (o - 1) * 36}px)`;
-  }
-  nav.classList.toggle('quiet', scrollY > 40 && scrollY < span);
-  nav.classList.toggle('solid', scrollY > section.offsetHeight - 72);
-  followLayers();
+  // first everything that is read from the page, then everything that is changed: mixed up, a phone has to
+  // work out the layout several times for one picture
+  const y = scrollY, tall = section.offsetHeight, span = tall - stage.offsetHeight, p = Math.min(1, Math.max(0, y / span));
   let tone = p < 0.475 ? 'dark' : 'light'; // where the backdrop turns from pale to dark
-  for (const s of toned) { const r = s.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) tone = s.dataset.tone; }
+  if (y > span) for (const s of toned) { const r = s.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) tone = s.dataset.tone; }
+  if (y > span) followLayers();
+  if (y < tall) film.draw(p);
+  if (p !== lastP) {
+    lastP = p;
+    played.style.transform = `scaleX(${p})`;
+    const scrim = Math.max(0, Math.min(1, (p - 0.45) / 0.07)).toFixed(3);
+    if (scrim !== lastScrim) stage.style.setProperty('--scrim', lastScrim = scrim);
+    for (const c of caps) {
+      const { el, a, b } = c, o = Math.max(0, Math.min(1, (p - a) / 0.03, (b - p) / 0.03));
+      if (o === c.o) continue;
+      c.o = el.style.opacity = o;
+      el.style.visibility = o > 0 ? 'visible' : 'hidden';
+      if (!calm) el.style.transform = `translateY(${p < (a + b) / 2 ? (1 - o) * 36 : (o - 1) * 36}px)`;
+    }
+  }
+  nav.classList.toggle('quiet', y > 40 && y < span);
+  nav.classList.toggle('solid', y > tall - 72);
   if (nav.dataset.tone !== tone) { nav.dataset.tone = tone; theme.content = tone === 'dark' ? '#ecebe8' : '#050c1c'; }
 }
 gsap.ticker.add(frame);

@@ -1,10 +1,13 @@
 // Background thread for the live 3D watch. Messages that arrive while it is being built wait their turn.
 import { createLive } from './live-core.js';
 
-const pause = () => new Promise((done) => setTimeout(done, 12));
+const rest = (ms) => new Promise((done) => setTimeout(done, ms));
+let until = 0;
+const pause = async () => { await rest(12); while (performance.now() < until) await rest(60); };
 let handle = null;
 const waiting = [];
 self.onmessage = async ({ data }) => {
+  if (data.do === 'wait') { until = performance.now() + 350; return; }
   if (data.do !== 'start') { if (handle) handle(data); else waiting.push(data); return; }
   try {
     await Promise.all(data.fonts.map(async ([family, url, weight]) => {

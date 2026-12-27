@@ -222,7 +222,7 @@ footer li a:hover { text-decoration: underline; text-underline-offset: 5px; }
 @media (max-width: 480px) { #nav .btn { display: none; } } /* it is in the menu */
 @media (max-aspect-ratio: 5/8) and (max-height: 700px) { #film .cap h1 { font-size: clamp(42px, 12.4vw, 54px); } #film .cap h2 { font-size: clamp(36px, 10vw, 46px); } }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  .stage::after { background: linear-gradient(180deg, rgb(4 9 21 / .8) 20px, rgb(4 9 21 / 0) 130px), linear-gradient(0deg, rgb(4 9 21 / .9), rgb(4 9 21 / 0) 55%); }
+  .stage::after { background: linear-gradient(180deg, rgb(4 9 21 / .94) 48px, rgb(4 9 21 / 0) 150px), linear-gradient(0deg, rgb(4 9 21 / .9), rgb(4 9 21 / 0) 55%); }
   .cap, .cap.left, .cap.low { left: var(--gutter-l); right: var(--gutter-r); max-width: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 9vh); }
   .cap h1, .cap h2 { max-width: 12ch; }
   .cap p { margin-top: 12px; }

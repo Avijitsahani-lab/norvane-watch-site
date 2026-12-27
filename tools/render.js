@@ -132,6 +132,22 @@ window.boxOf = (t, w, h, plain) => {
   return b.map((n) => +n.toFixed(1));
 };
 window.partNames = Object.keys(watch.parts);
+// how far things move across the picture (in pixels) in each of n equal steps of the film: [typical, near the top, the strap]
+window.paceOf = (n, w, h) => {
+  const v = new THREE.Vector3(), out = []; let was = null;
+  for (let k = 0; k <= n; k++) {
+    const s = film(k / n, setOf(w, h)); render(s, w / 8, h / 8, 1);
+    const [, px, py] = s.frame; camera.clearViewOffset(); camera.position.set(...s.pos); camera.lookAt(...s.target); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); watch.root.updateMatrixWorld(true);
+    const now = [];
+    for (const [name, part] of Object.entries(watch.parts)) part.traverse((o) => {
+      const p = o.geometry?.attributes?.position; if (!p) return;
+      for (let i = 0; i < p.count; i += Math.max(1, Math.floor(p.count / 60))) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).project(camera); now.push(o.visible && part.visible && v.z < 1 && Math.abs(v.x + 2 * px) < 1 && Math.abs(v.y - 2 * py) < 1 ? [(v.x / 2 + px) * w, (py - v.y / 2) * h, name.startsWith('strap')] : null); }
+    });
+    if (was) { const d = [], e = []; now.forEach((a, i) => { const b = was[i]; if (a && b) { const far = Math.hypot(a[0] - b[0], a[1] - b[1]); d.push(far); if (a[2]) e.push(far); } }); d.sort((a, b) => a - b); e.sort((a, b) => a - b); out.push([d[d.length >> 1] || 0, d[Math.floor(d.length * 0.85)] || 0, e[e.length >> 1] || 0]); }
+    was = now;
+  }
+  return out;
+};
 window.renderStill = async (name, n, q) => { const s = stills[name]; render(s, s.size[0], s.size[1], n); return grab(q); };
 window.stillNames = Object.keys(stills);
 // the studio reflections as a file for the page: see loadStudio in src/watch.js

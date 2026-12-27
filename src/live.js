@@ -28,6 +28,9 @@ export async function mountLive(box, slider, calm, room = sectionRoom(box, slide
       worker.onmessage = ({ data }) => (data === 'ready' ? ok() : no(new Error(data.error)));
       worker.onerror = (e) => no(new Error(e.message || 'the 3D thread stopped'));
     });
+    // building the watch waits while the film is being scrolled, so the two never compete for the graphics chip
+    const film = document.getElementById('film'), wait = () => { if (film && film.getBoundingClientRect().bottom > 0) worker.postMessage({ do: 'wait' }); };
+    addEventListener('scroll', wait, { passive: true }); ready.catch(() => {}).then(() => removeEventListener('scroll', wait));
     const off = canvas.transferControlToOffscreen();
     worker.postMessage({ do: 'start', canvas: off, fonts: FONTS, ...setup }, [off]);
     await ready;

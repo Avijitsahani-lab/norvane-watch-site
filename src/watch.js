@@ -534,8 +534,9 @@ function* build({ texture = 1024, name = 'NORVANE' } = {}) {
 
   return {
     root, parts, wear, layers: Object.keys(REST).length + 2,
-    // explode 0..1, clock in seconds, open = extra gap between the movement layers, pulse 0..1, strap false hides the strap
-    pose({ explode = 0, clock = 0, open = 0, pulse = 0, strap = true, time = 10 * 3600 + 8 * 60 + 38 } = {}) {
+    // explode 0..1, clock in seconds, open = extra gap between the movement layers, pulse 0..1, strap false hides the strap;
+    // beat and rings: the balance wheel and the light rings can run slower than the clock, tick = steps the second hand takes in a second
+    pose({ explode = 0, clock = 0, open = 0, pulse = 0, strap = true, time = 10 * 3600 + 8 * 60 + 38, beat = clock, rings = clock, tick = 6 } = {}) {
       for (const k in REST) parts[k].position.z = REST[k] * explode;
       parts.bridges.position.z += open; parts.cock.position.z += open; parts.plate.position.z -= open * 0.5;
       hour.position.z = 0.27; minute.position.z = 0.315 + explode * 0.13; second.position.z = 0.36 + explode * 0.26;
@@ -545,15 +546,15 @@ function* build({ texture = 1024, name = 'NORVANE' } = {}) {
       parts.strapB.position.set(0, -away * away * 9, -1.45 * explode);
       parts.strapA.visible = parts.strapB.visible = strap && away < 1;
       const t = time + clock;
-      second.rotation.z = -((Math.floor(t * 6) / 6 / 60) % 1) * TAU;
+      second.rotation.z = -((Math.floor(t * tick) / tick / 60) % 1) * TAU;
       minute.rotation.z = -((t / 3600) % 1) * TAU;
       hour.rotation.z = -((t / 43200) % 1) * TAU;
       for (const [g, s] of spin) g.rotation.z = clock * s * 0.35;
-      const swing = Math.sin(clock * TAU * 0.9);
+      const swing = Math.sin(beat * TAU * 0.9);
       balance.rotation.z = swing * 1.9;
       const breathe = 1 + swing * 0.05; hair.scale.set(breathe, breathe, 1);
       pulses.forEach((m, i) => {
-        const k = (clock * 0.32 + i / pulses.length) % 1;
+        const k = (rings * 0.32 + i / pulses.length) % 1;
         m.visible = pulse > 0.002;
         m.position.z = parts.balance.position.z + 0.09;
         m.scale.setScalar(0.42 + k * 2.6);
